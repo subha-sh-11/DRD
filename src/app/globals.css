@@ -1,0 +1,251 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   Dil Raju Dreams, in the manner of a film studio's site.
+   Pictures run edge to edge with square corners; titles are set very large in
+   Jost with tight tracking, often straight over the picture; sections open on
+   a thin black rule with a title on the left and a small link on the right.
+   Black, white and warm paper, with the DRD orange kept for Register.
+   ========================================================================== */
+
+/* Short windows (laptops with browser chrome, landscape phones) */
+@custom-variant short (@media (max-height: 760px));
+
+@theme inline {
+  --font-sans: var(--font-jost), ui-sans-serif, system-ui, sans-serif;
+}
+
+@theme {
+  --color-page: #fdfcfa; /* paper white */
+  --color-soft: #f3f0eb; /* warm grey panels */
+  --color-ink: #0f0d0b; /* near-black type and rules */
+  --color-body: #3f3a35; /* paragraphs */
+  --color-muted: #7c746b; /* captions and meta */
+  --color-line: #e2ddd5; /* hairlines inside sections */
+  --color-brand: #d9631a; /* the orange of the DRD mark */
+  --color-brand-dark: #b4500f;
+  --color-steel: #5b5b5b;
+  --color-film: #0b0a09; /* dark bands */
+
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  /* Everything is sized in rem, so the whole site grows with the window on large screens:
+     16px at 1440px wide, about 19.5px at 2560px (a 4K screen at 150%), never below 15px. */
+  @media (min-width: 1024px) {
+    html {
+      font-size: clamp(15px, calc(0.3125vw + 11.5px), 20px);
+    }
+  }
+  html {
+    background: var(--color-page);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background: var(--color-page);
+    color: var(--color-body);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--color-ink);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  ::selection {
+    background: var(--color-brand);
+    color: #fff;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 3px;
+  }
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .container-page {
+    width: 100%;
+    max-width: 95rem; /* 1520px at the base size, wider on large screens */
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 3.2vw, 3rem);
+  }
+  .section-y {
+    padding-block: clamp(4.5rem, 9vw, 8rem);
+  }
+
+  /* Small meta text: credits, tags, navigation, button labels. */
+  .tag {
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  /* Titles laid over pictures, poster size. */
+  .display,
+  .h1,
+  .h2,
+  .h3 {
+    font-weight: 500;
+    color: var(--color-ink);
+  }
+  .display {
+    font-size: clamp(3.4rem, 10.4vw, 11rem);
+    line-height: 0.86;
+    letter-spacing: -0.058em;
+  }
+  .h1 {
+    font-size: clamp(3rem, 7.4vw, 7.6rem);
+    line-height: 0.9;
+    letter-spacing: -0.052em;
+  }
+  .h2 {
+    font-size: clamp(2rem, 3.9vw, 3.5rem);
+    line-height: 1;
+    letter-spacing: -0.042em;
+  }
+  .h3 {
+    font-size: 1.3rem;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+  }
+  /* A paragraph set large, for statements and quotes. */
+  .statement {
+    font-size: clamp(1.6rem, 3.1vw, 2.85rem);
+    line-height: 1.14;
+    letter-spacing: -0.034em;
+    font-weight: 400;
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+}
+
+
+/* Lenis */
+/* The DRD mark opening into the name (components/home/MarkOpening.tsx). */
+@keyframes drd-appear {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+/* A letter of the mark travelling from its place in the mark (a) to its capital (b) */
+@keyframes drd-move {
+  from {
+    transform: translate(var(--ax), var(--ay)) scale(var(--asx), var(--asy));
+  }
+  to {
+    transform: translate(var(--bx), var(--by)) scale(var(--bsx), var(--bsy));
+  }
+}
+@keyframes drd-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes drd-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+/* The rest of a word sliding out from behind its capital */
+@keyframes drd-unfold {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+/* The rest of the opening, once the mark has opened */
+@keyframes drd-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+.drd-rise {
+  animation: drd-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* The hero's film strip: the band fades in while the film is pulled in from the right */
+@keyframes drd-reel {
+  from {
+    transform: translateX(14%);
+  }
+}
+.drd-fade {
+  animation: drd-fade-in 0.6s ease-out both;
+}
+.drd-reel {
+  animation: drd-reel 1.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+/* ...and then keeps rolling: two passes of the reel, moved left by one pass, looped */
+@keyframes drd-roll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.drd-roll {
+  animation: drd-roll 70s linear infinite;
+}
+.drd-roll:hover {
+  animation-play-state: paused;
+}
+/* Film grain over the red chapters (a fine noise, blended into the picture) */
+.drd-grain {
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+  opacity: 0.35;
+}
+
+/*
+ * A row of 35mm perforations, scaled to the row's height, in real proportions (one hole per
+ * row-height, about 58% by 40% of it), with the paper showing through.
+ */
+.drd-sprockets {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect x='2.1' y='3' width='5.8' height='4' rx='0.6' fill='%23fdfcfa'/%3E%3C/svg%3E")
+    center / auto 100% repeat-x;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
