@@ -103,6 +103,12 @@ export function MessageForm({ tone = "light", sendDraft = false }: { tone?: keyo
     const { at: _at, ...fields } = state.sent;
     setPicked([]);
     setAttached(null);
+    // Already emailed by the server? Otherwise the browser sends it
+    if (state.emailed) {
+      setDelivery(state.emailed);
+      if (state.emailed === "sent") setText("");
+      return;
+    }
     setDelivery("sending");
     deliver(fields).then((d) => {
       if (!live) return;
@@ -112,7 +118,7 @@ export function MessageForm({ tone = "light", sendDraft = false }: { tone?: keyo
     return () => {
       live = false;
     };
-  }, [state.sent]);
+  }, [state.sent, state.emailed]);
 
   function choose(e: ChangeEvent<HTMLInputElement>) {
     const chosen = Array.from(e.target.files ?? []);

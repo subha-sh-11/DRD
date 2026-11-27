@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { allCrafts, site } from "@/data/site";
 import { currentMember, endSession, hashPassword, noteFailure, startSession, tooManyAttempts, verifyPassword } from "@/lib/server/auth";
 import { NoDatabase, one, run, type UserRow } from "@/lib/server/db";
+import { emailTeam, mailReady } from "@/lib/server/mail";
 import { isMemberUpload } from "@/lib/server/uploads";
 import { UPLOAD, type Attached } from "@/lib/uploads";
 
@@ -97,7 +98,8 @@ export async function logout() {
 
 /** What was sent, returned so the page can also email it to the team. */
 export type Sent = { name: string; email: string; phone: string; craft: string; message: string; files: Attached[]; at: number };
-export type MessageState = { error?: string; sent?: Sent };
+/** `emailed`: the server has already emailed it to the team (Resend); otherwise the browser does (FormSubmit). */
+export type MessageState = { error?: string; sent?: Sent; emailed?: "sent" | "error" };
 
 export async function sendMessage(_: MessageState, form: FormData): Promise<MessageState> {
   const me = await currentMember();
@@ -125,5 +127,9 @@ export async function sendMessage(_: MessageState, form: FormData): Promise<Mess
     await run("INSERT INTO files (user_id, message_id, name, url, size, type) VALUES (?, ?, ?, ?, ?, ?)", me.id, Number(saved!.id), f.name, f.url, f.size, f.type || null);
   }
   revalidatePath("/account");
-  return { sent: { name: me.name, email: me.email, phone: me.phone ?? "-", craft: craft || me.craft || "-", message, files: attached, at: Date.now() } };
+  const sent = { name: me.name, email: me.email, phone: me.phone ?? "-", craft: craft || me.craft || "-", message, files: attached, at: Date.now() };
+  if (!mailReady()) return { sent };
+  const h = await headers();
+  const origin = h.get("origin") ?? `https://${h.get("host") ?? "dilrajudreams.vercel.app"}`;
+  return { sent, emailed: await emailTeam(sent, origin) };
 }
