@@ -9,8 +9,10 @@ export default function HomePage() {
     <>
       <HeroSequence />
 
-      {/* Where every film begins: the lamp switches on */}
-      <DreamerChapter />
+      {/* Where every film begins: the lamp switches on (tablets and computers only; not on phones, either way up) */}
+      <div className="max-md:hidden flat:hidden">
+        <DreamerChapter />
+      </div>
 
       <Founder />
       <FirstFilms />

@@ -10,6 +10,8 @@
 
 /* Short windows (laptops with browser chrome, landscape phones) */
 @custom-variant short (@media (max-height: 760px));
+/* Phones held sideways: very little height, so scenes go side by side and extras drop out */
+@custom-variant flat (@media (max-height: 520px) and (orientation: landscape));
 
 @theme inline {
   --font-sans: var(--font-jost), ui-sans-serif, system-ui, sans-serif;

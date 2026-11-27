@@ -40,10 +40,10 @@ export function PosterCall() {
       aria-labelledby="poster-title"
       data-header-dark="true"
     >
-      <div className="container-page grid items-center gap-x-[5vw] gap-y-12 py-[9svh] lg:min-h-[100svh] lg:grid-cols-[auto_minmax(0,1fr)] lg:py-[6svh]">
+      <div className="container-page grid items-center gap-x-[5vw] gap-y-12 py-[9svh] lg:min-h-[100svh] lg:grid-cols-[auto_minmax(0,1fr)] lg:py-[6svh] flat:grid-cols-[auto_minmax(0,1fr)] flat:py-[6svh]">
         {/* The poster, full height */}
         <motion.div
-          className="relative mx-auto w-full max-w-[30rem] lg:h-[88svh] lg:w-auto lg:max-w-none"
+          className="relative mx-auto w-full max-w-[30rem] lg:h-[88svh] lg:w-auto lg:max-w-none flat:sticky flat:top-[6svh] flat:h-[88svh] flat:w-auto flat:max-w-none flat:self-start"
           style={{ aspectRatio: `${POSTER.w} / ${POSTER.h}`, ...(reduce ? {} : { scale: settle, y: drift }) }}
         >
           <div className="absolute inset-0" style={FEATHER}>

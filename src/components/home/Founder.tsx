@@ -14,7 +14,7 @@ export function Founder() {
       <div className="container-page">
         <div className="grid gap-10 border-t border-ink pt-6 sm:pt-8 lg:grid-cols-[5fr_7fr] lg:gap-16">
           <Reveal as="figure" className="w-full max-w-[560px] max-lg:order-2">
-            <div className="relative aspect-[4/5] overflow-hidden bg-soft">
+            <div className="relative aspect-[4/5] max-h-[80svh] max-w-[30rem] overflow-hidden bg-soft lg:max-h-none lg:max-w-none">
               <Image src="/images/dil-raju/founder-launch.jpg" alt="Dil Raju on stage at the launch of Dil Raju Dreams, June 2025" fill sizes="(min-width: 1024px) 560px, 92vw" className="object-cover object-[50%_30%]" />
             </div>
           </Reveal>

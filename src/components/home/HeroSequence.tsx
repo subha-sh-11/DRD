@@ -81,10 +81,10 @@ function HeroFrame({ p }: { p: MotionValue<number> }) {
   return (
     <motion.section className="absolute inset-0 flex flex-col pt-[72px]" style={{ visibility }} aria-labelledby="hero-title">
       {/* The name over the reel of directors' first films; the two lift away together on scroll */}
-      <motion.div className="flex min-h-0 flex-1 flex-col" style={{ y: nameY, scale: nameScale, opacity: nameOpacity }}>
-        <div className="container-page flex w-full flex-1 items-center py-[3svh]">
+      <motion.div className="flex shrink-0 flex-col lg:min-h-0 lg:flex-1" style={{ y: nameY, scale: nameScale, opacity: nameOpacity }}>
+        <div className="container-page flex w-full items-center py-[2.5svh] lg:flex-1 lg:py-[3svh]">
           {/* Most of the width, but never taller than the window can spare */}
-          <h1 id="hero-title" className="mx-auto w-full sm:w-[86%] sm:max-w-[calc(100svh*1.45)]">
+          <h1 id="hero-title" className="mx-auto w-full sm:w-[86%] sm:max-w-[calc(100svh*1.45)] flat:max-w-[calc(100svh*1.1)]">
             <span className="sr-only">Dil Raju Dreams</span>
             <MarkOpening className="block w-full" />
           </h1>
@@ -92,26 +92,30 @@ function HeroFrame({ p }: { p: MotionValue<number> }) {
         <FilmStrip />
       </motion.div>
 
-      <div className="container-page w-full">
-        <motion.div className="border-b border-ink pt-[3svh] lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-12 xl:gap-16" style={{ y: rowY, opacity: rowOpacity }}>
-          <div className="pb-8 lg:pb-10 short:pb-5">
+      <div className="container-page flex min-h-0 w-full flex-1 flex-col lg:block lg:flex-none">
+        <motion.div
+          className="flex min-h-0 flex-1 flex-col border-b border-ink pt-[2.5svh] lg:grid lg:flex-none lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-12 lg:pt-[3svh] xl:gap-16"
+          style={{ y: rowY, opacity: rowOpacity }}
+        >
+          <div className="shrink-0 pb-6 sm:pb-8 lg:pb-10 short:pb-5 flat:flex flat:items-end flat:justify-between flat:gap-6 flat:pb-3">
             <div className="drd-rise" style={after(2.05)}>
               <p className="tag text-muted">Registrations open · Telugu cinema</p>
-              <p className="mt-4 text-[clamp(2.6rem,4.6vw,4.8rem)] leading-[0.95] font-medium tracking-[-0.045em] whitespace-nowrap text-ink">Why not you?</p>
-              <p className="mt-5 max-w-[40ch] text-[clamp(1.05rem,1.3vw,1.35rem)] leading-snug text-ink">
+              <p className="mt-3 text-[clamp(2.3rem,4.6vw,4.8rem)] leading-[0.95] font-medium tracking-[-0.045em] whitespace-nowrap text-ink sm:mt-4">Why not you?</p>
+              <p className="mt-3 max-w-[40ch] text-[clamp(1rem,1.3vw,1.35rem)] leading-snug text-ink sm:mt-5 flat:hidden">
                 Producer Dil Raju&apos;s open door for new writers, directors, actors and technicians, and their first films.
               </p>
             </div>
             <a
               href={site.account.register}
-              className="drd-rise tag mt-8 flex h-16 w-full items-center justify-between bg-brand px-7 text-[0.92rem] text-white transition-colors duration-300 hover:bg-brand-dark sm:w-80 short:mt-5 short:h-14"
+              className="drd-rise tag mt-6 flex h-14 w-full items-center justify-between bg-brand px-7 text-[0.92rem] text-white transition-colors duration-300 hover:bg-brand-dark sm:mt-8 sm:h-16 sm:w-80 short:mt-5 short:h-14 flat:mt-0 flat:h-12 flat:w-64 flat:shrink-0"
               style={after(2.2)}
             >
               Register now
               <Arrow className="h-5 w-5" />
             </a>
           </div>
-          <figure className="drd-rise" style={after(2.3)}>
+          {/* Phones and tablets: as tall as the space left allows (none on the shortest screens); wide screens: beside the words */}
+          <figure className="drd-rise flex min-h-0 flex-1 items-end justify-center lg:block lg:flex-none flat:hidden [@media(max-height:620px)_and_(orientation:portrait)]:hidden" style={after(2.3)}>
             <Image
               src="/images/hero/dil-raju-sirish.webp"
               alt="Dil Raju and Sirish at the launch of Dil Raju Dreams, June 2025"
@@ -119,7 +123,7 @@ function HeroFrame({ p }: { p: MotionValue<number> }) {
               height={655}
               preload
               sizes="(min-width: 1024px) 45vw, 100vw"
-              className="mx-auto block h-[24svh] w-auto lg:mx-0 lg:h-[clamp(14rem,min(25vw,34svh),25rem)]"
+              className="block h-full max-h-[30svh] w-auto object-contain object-bottom lg:mx-0 lg:h-[clamp(14rem,min(25vw,34svh),25rem)] lg:max-h-none"
             />
           </figure>
         </motion.div>
@@ -148,7 +152,7 @@ function FilmStrip() {
   return (
     <div
       aria-hidden="true"
-      className="drd-fade relative h-[var(--h)] shrink-0 overflow-hidden bg-film [--h:16svh] sm:[--h:clamp(9rem,26svh,24rem)] short:[--h:18svh]"
+      className="drd-fade relative h-[var(--h)] shrink-0 overflow-hidden bg-film [--h:16svh] sm:[--h:clamp(9rem,26svh,24rem)] short:[--h:18svh] flat:[--h:15svh]"
       style={after(1.7)}
     >
       <div className="drd-reel absolute inset-0" style={after(1.7)}>
@@ -158,7 +162,7 @@ function FilmStrip() {
           {[...pass, ...pass].map((f, i) => (
             <div key={i} className="relative h-[calc(var(--h)*0.74)] w-[calc(var(--h)*0.56)] shrink-0 overflow-hidden">
               <Image src={f.src} alt="" fill sizes="(min-width: 640px) 15vh, 9vh" className="object-cover" />
-              <div className="absolute inset-x-0 bottom-0 hidden bg-gradient-to-t from-black/85 via-black/45 to-transparent px-2.5 pt-10 pb-2 sm:block">
+              <div className="absolute inset-x-0 bottom-0 hidden bg-gradient-to-t from-black/85 via-black/45 to-transparent px-2.5 pt-10 pb-2 sm:block flat:hidden">
                 <p className="tag text-[0.64rem] leading-tight text-white">{f.director}</p>
                 <p className="mt-0.5 text-[0.62rem] leading-tight text-white/70">
                   First film: {f.film}, {f.year}
@@ -210,7 +214,7 @@ function SetFrame({ p }: { p: MotionValue<number> }) {
     >
       {/* The set: on phones and tablets centred under the header; on wide screens standing at the right, full height */}
       <motion.div
-        className="absolute top-[72px] left-1/2 aspect-[880/1168] h-[min(58svh,calc(100vw*1.3273))] -translate-x-1/2 lg:top-0 lg:right-[3vw] lg:left-auto lg:h-[100svh] lg:translate-x-0"
+        className="absolute top-[72px] left-1/2 aspect-[880/1168] h-[min(58svh,calc(100vw*1.3273))] -translate-x-1/2 lg:top-0 lg:right-[3vw] lg:left-auto lg:h-[100svh] lg:translate-x-0 flat:top-0 flat:right-[3vw] flat:left-auto flat:h-[100svh] flat:translate-x-0"
         style={{ scale: pull, transformOrigin: "50% 40%" }}
       >
         <div className="absolute inset-0" style={FEATHER}>
@@ -222,13 +226,13 @@ function SetFrame({ p }: { p: MotionValue<number> }) {
       </motion.div>
 
       {/* (the full-width text layer lets the pointer through to the crafts on the set) */}
-      <motion.div className="pointer-events-none container-page absolute inset-x-0 bottom-[5svh] lg:top-1/2 lg:bottom-auto lg:-translate-y-1/2" style={{ opacity: textOpacity, y: textY }}>
-        <div className="pointer-events-auto max-w-[36rem] lg:max-w-[min(36rem,34vw)]">
+      <motion.div className="pointer-events-none container-page absolute inset-x-0 bottom-[5svh] lg:top-1/2 lg:bottom-auto lg:-translate-y-1/2 flat:top-1/2 flat:bottom-auto flat:-translate-y-1/2" style={{ opacity: textOpacity, y: textY }}>
+        <div className="pointer-events-auto max-w-[36rem] lg:max-w-[min(36rem,34vw)] flat:max-w-[48vw]">
           <p className="tag text-white/85">Every department of a film</p>
           <h2 id="crew-title" className="mt-4 text-[clamp(2.3rem,4.6vw,5.4rem)] leading-[0.98] font-medium tracking-[-0.045em] text-white">
             Every craft that makes a film.
           </h2>
-          <p className="mt-5 hidden max-w-[40ch] text-[clamp(1rem,1.2vw,1.2rem)] leading-relaxed text-white sm:block">
+          <p className="mt-5 hidden max-w-[40ch] text-[clamp(1rem,1.2vw,1.2rem)] leading-relaxed text-white sm:block flat:hidden">
             Writers, directors, cinematographers, editors, composers, lyricists, actors and designers. Whatever you do, register under your craft.
           </p>
           <p className="tag mt-5 inline-flex items-center gap-2 text-white">

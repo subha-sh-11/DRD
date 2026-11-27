@@ -1,12 +1,11 @@
-import Link from "next/link";
-import { Button } from "@/components/ui/Buttons";
-import { FooterWrite } from "@/components/account/FooterWrite";import { family, nav, site } from "@/data/site";
-
-const linkCls = "text-body transition-colors duration-300 hover:text-brand";
+import { FooterWrite } from "@/components/account/FooterWrite";
+import { FooterMain } from "@/components/layout/FooterMain";
+import { site } from "@/data/site";
 
 /**
- * The close of every page, as studio sites end theirs: writing to the team (for members, who log
- * in first), the invitation, the links, and the name set across the full width of the page.
+ * The close of every page, like the end of a film: writing to the team (on pages without their own
+ * form), the call to register, the credits, the name across the full width in the mark's colours
+ * (orange D and R, grey D), and a last line.
  */
 export function Footer() {
   return (
@@ -14,88 +13,29 @@ export function Footer() {
       {/* Write to us (not on pages that have their own message form) */}
       <FooterWrite />
 
-      <div className="container-page grid gap-14 pt-14 pb-12 sm:pt-20 lg:grid-cols-[1.25fr_2fr] lg:gap-20">
-        <div>
-          <p className="h2 max-w-[13ch]">Your first film starts here.</p>
-          <p className="mt-5 max-w-sm leading-relaxed">Register with your name, email and craft, then write to the team about your work.</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Button href={site.account.register}>Register</Button>
-            <Button href={site.account.login} variant="secondary">
-              Log in
-            </Button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3">
-          <nav aria-label="Footer">
-            <p className="tag text-muted">Explore</p>
-            <ul className="mt-5 space-y-2.5">
-              {nav.map((n) => (
-                <li key={n.href}>
-                  <Link href={n.href} className={linkCls}>
-                    {n.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          <div>
-            <p className="tag text-muted">Account</p>
-            <ul className="mt-5 space-y-2.5">
-              <li>
-                <a href={site.account.register} className={linkCls}>
-                  Register
-                </a>
-              </li>
-              <li>
-                <a href={site.account.login} className={linkCls}>
-                  Log in
-                </a>
-              </li>
-              <li>
-                <a href={site.portal.terms} target="_blank" rel="noopener noreferrer" className={linkCls}>
-                  Terms & policy
-                </a>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <p className="tag text-muted">Contact</p>
-            <ul className="mt-5 space-y-2.5">
-              <li>
-                <a href={`mailto:${site.email}`} className={linkCls}>
-                  {site.email}
-                </a>
-              </li>
-              {site.socials.map((s) => (
-                <li key={s.label}>
-                  <a href={s.href} target="_blank" rel="noopener noreferrer" className={linkCls}>
-                    {s.label} <span className="text-muted">{s.handle}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </div>
+      <FooterMain />
 
       {/* The name across the page. The SVG keeps it exactly as wide as the column at any size. */}
       <div className="container-page" aria-hidden="true">
         <svg viewBox="0 0 1000 170" className="block w-full text-ink">
           <text x="0" y="126" textLength="1000" lengthAdjust="spacing" fill="currentColor" style={{ font: "500 168px var(--font-jost), sans-serif", letterSpacing: "-0.055em" }}>
-            Dil Raju Dreams
+            <tspan fill="var(--color-brand)">D</tspan>il <tspan fill="var(--color-brand)">R</tspan>aju <tspan fill="#66646a">D</tspan>reams
           </text>
         </svg>
       </div>
 
       <div className="container-page">
-        <p className="tag flex flex-wrap justify-between gap-x-8 gap-y-2 border-t border-line py-6 text-muted">
+        <div className="tag flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-line py-6 text-muted">
           <span>
-            © {new Date().getFullYear()} {site.name}
+            © {new Date().getFullYear()} {site.name} · Hyderabad, India
           </span>
-          <span>Alongside {family[0].name} and {family[1].name}</span>
-          <span>Hyderabad, India</span>
-        </p>
+          <a href="#main" className="inline-flex items-center gap-2 text-ink transition-colors duration-300 hover:text-brand">
+            Back to top
+            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <path d="M8 14V2.5M4 6.5l4-4 4 4" strokeLinecap="square" />
+            </svg>
+          </a>
+        </div>
       </div>
     </footer>
   );
