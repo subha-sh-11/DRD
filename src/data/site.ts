@@ -18,8 +18,10 @@ export const site = {
   portal: {
     terms: "https://www.dilrajudreams.com/terms_and_conditions",
   },
-  /** Where the website's messages go (the footer form and the contact link). */
+  /** The team's address, shown on the site (the footer's contact link). */
   email: "admin@dilrajudreams.com",
+  /** Where messages sent through the website's forms are delivered (for now; not shown on the site). */
+  inbox: "subhashraj_k@lorvenaistudio.com",
   socials: [
     { label: "Instagram", handle: "@dilrajudreams", href: "https://www.instagram.com/dilrajudreams/" },
     { label: "X", handle: "@DilRajuDreams", href: "https://x.com/DilRajuDreams" },

@@ -1,7 +1,7 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { cookies } from "next/headers";
-import { db, type UserRow } from "@/lib/server/db";
+import { NoDatabase, one, run, type UserRow } from "@/lib/server/db";
 
 /*
  * Accounts on the site: passwords hashed with scrypt (never stored as typed), and a login that
@@ -34,8 +34,8 @@ const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 export async function startSession(userId: number) {
   const token = randomBytes(32).toString("base64url");
   const expires = Date.now() + DAYS * 24 * 60 * 60 * 1000;
-  db().prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)").run(sha256(token), userId, expires);
-  db().prepare("DELETE FROM sessions WHERE expires_at < ?").run(Date.now());
+  await run("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)", sha256(token), userId, expires);
+  await run("DELETE FROM sessions WHERE expires_at < ?", Date.now());
   (await cookies()).set(COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
@@ -48,20 +48,27 @@ export async function startSession(userId: number) {
 export async function endSession() {
   const jar = await cookies();
   const token = jar.get(COOKIE)?.value;
-  if (token) db().prepare("DELETE FROM sessions WHERE token_hash = ?").run(sha256(token));
+  if (token) await run("DELETE FROM sessions WHERE token_hash = ?", sha256(token)).catch(() => {});
   jar.delete(COOKIE);
 }
 
 export type Member = Pick<UserRow, "id" | "name" | "email" | "phone" | "craft">;
 
-/** The member logged in on this request, if any. */
+/** The member logged in on this request, if any (no one, while accounts are switched off). */
 export async function currentMember(): Promise<Member | null> {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
-  const row = db()
-    .prepare("SELECT u.id, u.name, u.email, u.phone, u.craft FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?")
-    .get(sha256(token), Date.now()) as Member | undefined;
-  return row ?? null;
+  try {
+    const row = await one<Member>(
+      "SELECT u.id, u.name, u.email, u.phone, u.craft FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?",
+      sha256(token),
+      Date.now(),
+    );
+    return row ?? null;
+  } catch (e) {
+    if (e instanceof NoDatabase) return null;
+    throw e;
+  }
 }
 
 /*

@@ -28,7 +28,7 @@ const OVER_PICTURE = ["/about", "/crafts", "/upcoming"];
  * data-header-dark="true" that runs under it) it turns clear with white type, so it blends into
  * the picture. It slides away while you scroll down, so pictures get the whole screen, and comes
  * back as soon as you scroll up. Log in and Register go to the site's own account pages; once
- * logged in, they become the member's Account and "Write to us".
+ * logged in, they become the member's name (to their profile) and "Write to us".
  */
 export function Header() {
   const pathname = usePathname();
@@ -38,8 +38,9 @@ export function Header() {
   const [overDark, setOverDark] = useState(false);
   const { member } = useSession();
   const account = member
-    ? { quiet: { href: site.account.home, label: "Account" }, loud: { href: `${site.account.home}#write`, label: "Write to us" } }
+    ? { quiet: { href: site.account.home, label: "Your profile" }, loud: { href: `${site.account.home}#write`, label: "Write to us" } }
     : { quiet: { href: site.account.login, label: "Log in" }, loud: { href: site.account.register, label: "Register" } };
+  const first = member?.name.trim().split(/\s+/)[0];
 
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
@@ -127,9 +128,25 @@ export function Header() {
         </Link>
 
         <div className="flex items-center justify-end gap-6">
-          <Link href={account.quiet.href} className="tag hidden opacity-75 transition-opacity duration-300 hover:opacity-100 sm:inline">
-            {account.quiet.label}
-          </Link>
+          {member ? (
+            // The member's name and initial, to their profile
+            <Link href={site.account.home} aria-label={`Your profile: ${member.name}`} className="group flex items-center gap-2.5">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "grid h-9 w-9 place-items-center text-[0.95rem] font-medium uppercase transition-colors duration-300",
+                  clear ? "bg-white text-ink" : "bg-ink text-white group-hover:bg-brand",
+                )}
+              >
+                {first?.[0]}
+              </span>
+              <span className="tag hidden max-w-[12rem] truncate opacity-90 transition-opacity duration-300 group-hover:opacity-100 sm:inline">{first}</span>
+            </Link>
+          ) : (
+            <Link href={account.quiet.href} className="tag hidden opacity-75 transition-opacity duration-300 hover:opacity-100 sm:inline">
+              {account.quiet.label}
+            </Link>
+          )}
           <Link
             href={account.loud.href}
             className={cn(

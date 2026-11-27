@@ -17,8 +17,13 @@ const sans = localFont({
   fallback: ["ui-sans-serif", "system-ui", "sans-serif"],
 });
 
+/** The site's address, for link previews: set NEXT_PUBLIC_SITE_URL once it has its own domain; until then, its Vercel address. */
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3220");
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3220"),
+  metadataBase: new URL(SITE_URL),
   title: { default: `${site.name} | ${site.tagline}`, template: `%s | ${site.name}` },
   description: site.description,
   openGraph: {

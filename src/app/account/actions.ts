@@ -3,9 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { allCrafts } from "@/data/site";
+import { allCrafts, site } from "@/data/site";
 import { currentMember, endSession, hashPassword, noteFailure, startSession, tooManyAttempts, verifyPassword } from "@/lib/server/auth";
-import { db, type UserRow } from "@/lib/server/db";
+import { NoDatabase, one, run, type UserRow } from "@/lib/server/db";
+import { isMemberUpload } from "@/lib/server/uploads";
+import { UPLOAD, type Attached } from "@/lib/uploads";
 
 /* Register, log in, log out, and write to the team: the site's account actions. */
 
@@ -17,6 +19,8 @@ const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const isCraft = (c: string) => (allCrafts as readonly string[]).includes(c);
 /** Only paths on this site, so a link can't send someone elsewhere after logging in. */
 const safeNext = (n: string) => (n.startsWith("/") && !n.startsWith("//") ? n : "/account");
+/** Said when the site is online but its database isn't set up yet (see db.ts). */
+const ACCOUNTS_OFF = `Accounts are being switched on. Please try again a little later, or write to ${site.email}.`;
 
 export async function register(_: FormState, form: FormData): Promise<FormState> {
   const name = text(form, "name");
@@ -35,13 +39,24 @@ export async function register(_: FormState, form: FormData): Promise<FormState>
   if (password.length > 200) return { error: "Please choose a shorter password.", fields };
   if (password !== confirm) return { error: "The two passwords don't match.", fields };
   if (form.get("agree") !== "on") return { error: "Please accept the Disclaimer & Confidentiality Policy.", fields };
-  if (db().prepare("SELECT 1 FROM users WHERE email = ?").get(email)) {
-    return { error: "There is already an account with this email. Please log in instead.", fields };
+  try {
+    if (await one("SELECT 1 AS taken FROM users WHERE email = ?", email)) {
+      return { error: "There is already an account with this email. Please log in instead.", fields };
+    }
+    const hash = await hashPassword(password);
+    const added = await one<{ id: number }>(
+      "INSERT INTO users (name, email, phone, craft, password_hash) VALUES (?, ?, ?, ?, ?) RETURNING id",
+      name,
+      email,
+      phone || null,
+      craft || null,
+      hash,
+    );
+    await startSession(Number(added!.id));
+  } catch (e) {
+    if (e instanceof NoDatabase) return { error: ACCOUNTS_OFF, fields };
+    throw e;
   }
-
-  const hash = await hashPassword(password);
-  const added = db().prepare("INSERT INTO users (name, email, phone, craft, password_hash) VALUES (?, ?, ?, ?, ?)").run(name, email, phone || null, craft || null, hash);
-  await startSession(Number(added.lastInsertRowid));
   // On to where they were headed (for example, to send a message they had typed), as a new member
   const next = safeNext(text(form, "next"));
   const [path, hash_] = next.split("#");
@@ -57,7 +72,13 @@ export async function login(_: FormState, form: FormData): Promise<FormState> {
   const fields = { email };
 
   if (tooManyAttempts(keys)) return { error: "Too many attempts. Please wait 15 minutes and try again.", fields };
-  const user = db().prepare("SELECT id, password_hash FROM users WHERE email = ?").get(email) as Pick<UserRow, "id" | "password_hash"> | undefined;
+  let user: Pick<UserRow, "id" | "password_hash"> | undefined;
+  try {
+    user = await one<Pick<UserRow, "id" | "password_hash">>("SELECT id, password_hash FROM users WHERE email = ?", email);
+  } catch (e) {
+    if (e instanceof NoDatabase) return { error: ACCOUNTS_OFF, fields };
+    throw e;
+  }
   // Check a password either way, so a wrong email takes as long as a wrong password
   const ok = user ? await verifyPassword(password, user.password_hash) : (await hashPassword(password), false);
   if (!user || !ok) {
@@ -75,7 +96,7 @@ export async function logout() {
 }
 
 /** What was sent, returned so the page can also email it to the team. */
-export type Sent = { name: string; email: string; phone: string; craft: string; message: string; at: number };
+export type Sent = { name: string; email: string; phone: string; craft: string; message: string; files: Attached[]; at: number };
 export type MessageState = { error?: string; sent?: Sent };
 
 export async function sendMessage(_: MessageState, form: FormData): Promise<MessageState> {
@@ -87,7 +108,22 @@ export async function sendMessage(_: MessageState, form: FormData): Promise<Mess
   if (message.length < 10) return { error: "Please write a little more (at least 10 characters)." };
   if (message.length > 4000) return { error: "Please keep your message under 4,000 characters." };
 
-  db().prepare("INSERT INTO messages (user_id, craft, message) VALUES (?, ?, ?)").run(me.id, craft || null, message);
+  // The files attached, already uploaded by the browser: only this member's own uploads count
+  let files: unknown;
+  try {
+    files = JSON.parse(text(form, "files") || "[]");
+  } catch {
+    files = null;
+  }
+  if (!Array.isArray(files) || files.length > UPLOAD.maxFiles || !files.every((f) => isMemberUpload(me.id, f))) {
+    return { error: "Something went wrong with the attached files. Please choose them again." };
+  }
+  const attached = files as Attached[];
+
+  const saved = await one<{ id: number }>("INSERT INTO messages (user_id, craft, message) VALUES (?, ?, ?) RETURNING id", me.id, craft || null, message);
+  for (const f of attached) {
+    await run("INSERT INTO files (user_id, message_id, name, url, size, type) VALUES (?, ?, ?, ?, ?, ?)", me.id, Number(saved!.id), f.name, f.url, f.size, f.type || null);
+  }
   revalidatePath("/account");
-  return { sent: { name: me.name, email: me.email, phone: me.phone ?? "-", craft: craft || me.craft || "-", message, at: Date.now() } };
+  return { sent: { name: me.name, email: me.email, phone: me.phone ?? "-", craft: craft || me.craft || "-", message, files: attached, at: Date.now() } };
 }
