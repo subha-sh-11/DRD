@@ -15,13 +15,17 @@ export function Footer() {
 
       <FooterMain />
 
-      {/* The name across the page. The SVG keeps it exactly as wide as the column at any size. */}
+      {/*
+        The name across the page, as plain text sized to the column's width (16cqw: in Jost at this
+        tracking the name is 6.21 times as wide as its type size, so it spans the column). Not an SVG
+        stretched with textLength: Safari spreads coloured letters in such text apart.
+      */}
       <div className="container-page" aria-hidden="true">
-        <svg viewBox="0 0 1000 170" className="block w-full text-ink">
-          <text x="0" y="126" textLength="1000" lengthAdjust="spacing" fill="currentColor" style={{ font: "500 168px var(--font-jost), sans-serif", letterSpacing: "-0.055em" }}>
-            <tspan fill="var(--color-brand)">D</tspan>il <tspan fill="var(--color-brand)">R</tspan>aju <tspan fill="#66646a">D</tspan>reams
-          </text>
-        </svg>
+        <div className="[container-type:inline-size]">
+          <p className="pb-[0.04em] text-[16cqw] leading-[0.92] font-medium tracking-[-0.055em] whitespace-nowrap text-ink">
+            <span className="text-brand">D</span>il <span className="text-brand">R</span>aju <span className="text-[#66646a]">D</span>reams
+          </p>
+        </div>
       </div>
 
       <div className="container-page">
