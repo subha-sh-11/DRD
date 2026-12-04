@@ -15,7 +15,11 @@ export default function HomePage() {
       </div>
 
       <Founder />
-      <FirstFilms />
+
+      {/* Directors Dil Raju introduced (tablets and computers only; not on phones, either way up) */}
+      <div className="max-md:hidden flat:hidden">
+        <FirstFilms />
+      </div>
 
       {/* The closing call: the poster unrolls */}
       <PosterCall />
