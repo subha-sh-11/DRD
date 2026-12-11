@@ -6,21 +6,25 @@ import { sendMessage } from "@/app/account/actions";
 import { useSession } from "@/components/account/SessionProvider";
 import { Arrow, buttonClass } from "@/components/ui/Buttons";
 import { allCrafts, site } from "@/data/site";
-import { deliver, type Delivery } from "@/lib/deliver";
 import { fileSize, safeName, UPLOAD, type Attached } from "@/lib/uploads";
 import { cn } from "@/lib/utils";
 
 /*
- * Write to the team: a craft, a message and, for members, files (scripts, photos, showreels).
+ * Write to the team: their craft, where they are, a message and their work (scripts, photos,
+ * showreels), all required (the work only where the site can keep files).
  *  - A member: Send first uploads the files (straight to storage; see /api/upload), then saves the
  *    message with them on the site (a server action, which checks the login and that the files
- *    are theirs), then emails it all to the team's inbox. It all shows on their profile page.
+ *    are theirs). From there it goes to the team's Google Sheet, is reviewed, and the best reaches
+ *    their inbox (src/lib/server/sheet.ts). It all shows on the member's profile page.
  *  - Anyone else: Send keeps the message in this browser tab and asks them to log in or register;
- *    both bring them to their profile page with ?send=1, where the form (sendDraft) picks the
- *    message up and sends it by itself.
+ *    both bring them to their profile page with ?send=1, where the form (sendDraft) puts the
+ *    message back for them to attach their work and send (or sends it by itself, if no work is needed).
  */
 
 const DRAFT = "drd-draft";
+/** The location last typed in this browser, to start the next message with */
+const PLACE = "drd-location";
+const NEED_WORK = "Please attach your work: a script, photos, a showreel or music.";
 const AFTER_LOGIN = "/account?send=1#write";
 
 const TONES = {
@@ -55,11 +59,13 @@ export function MessageForm({ tone = "light", sendDraft = false }: { tone?: keyo
   const t = TONES[tone];
   const { member, uploads, ready } = useSession();
   const [state, action, pending] = useActionState(sendMessage, {});
-  const [delivery, setDelivery] = useState<Delivery | "sending" | null>(null);
+  const [done, setDone] = useState(false);
   const [askLogin, setAskLogin] = useState(false);
-  // Held by us (not the form), so the text stays if the email fails, and a draft can be put back
+  // Held by us (not the form), so the text stays if sending fails, and a draft can be put back
   const [text, setText] = useState("");
   const [craft, setCraft] = useState("");
+  const [location, setLocation] = useState("");
+  const [resumed, setResumed] = useState(false);
   const [autoSend, setAutoSend] = useState(false);
   // Files chosen; once uploaded (just before sending), what the message carries
   const [picked, setPicked] = useState<Picked[]>([]);
@@ -70,16 +76,26 @@ export function MessageForm({ tone = "light", sendDraft = false }: { tone?: keyo
   const chooser = useRef<HTMLInputElement>(null);
   const draftTaken = useRef(false);
 
-  // A member's own craft, to start with
+  // Work must be attached wherever the site can keep files
+  const needWork = Boolean(uploads);
+
+  // A member's own craft, and the location last typed here, to start with
   useEffect(() => {
     if (member?.craft) setCraft((c) => c || member.craft || "");
   }, [member?.craft]);
-
-  // Back from logging in: put the message typed before back in, and send it
   useEffect(() => {
-    if (!sendDraft || !member || draftTaken.current) return;
+    try {
+      const last = localStorage.getItem(PLACE);
+      if (last) setLocation((l) => l || last);
+    } catch {}
+  }, []);
+
+  // Back from logging in: put the message typed before back in; then they attach their work and send
+  // it (or it goes by itself, if no work is needed)
+  useEffect(() => {
+    if (!sendDraft || !member || !ready || draftTaken.current) return;
     draftTaken.current = true;
-    let draft: { craft?: string; message?: string } | null = null;
+    let draft: { craft?: string; location?: string; message?: string } | null = null;
     try {
       draft = JSON.parse(sessionStorage.getItem(DRAFT) ?? "null");
       sessionStorage.removeItem(DRAFT);
@@ -87,8 +103,10 @@ export function MessageForm({ tone = "light", sendDraft = false }: { tone?: keyo
     if (!draft?.message) return;
     setText(draft.message);
     if (draft.craft) setCraft(draft.craft);
-    setAutoSend(true);
-  }, [sendDraft, member]);
+    if (draft.location) setLocation(draft.location);
+    if (needWork) setResumed(true);
+    else setAutoSend(true);
+  }, [sendDraft, member, ready, needWork]);
 
   useEffect(() => {
     if (!autoSend) return;
@@ -96,29 +114,15 @@ export function MessageForm({ tone = "light", sendDraft = false }: { tone?: keyo
     form.current?.requestSubmit();
   }, [autoSend]);
 
-  // Once the site has saved a message (and its files), email it to the team
+  // Once the site has saved a message (and its files), start afresh
   useEffect(() => {
     if (!state.sent) return;
-    let live = true;
-    const { at: _at, ...fields } = state.sent;
     setPicked([]);
     setAttached(null);
-    // Already emailed by the server? Otherwise the browser sends it
-    if (state.emailed) {
-      setDelivery(state.emailed);
-      if (state.emailed === "sent") setText("");
-      return;
-    }
-    setDelivery("sending");
-    deliver(fields).then((d) => {
-      if (!live) return;
-      setDelivery(d);
-      if (d === "sent") setText("");
-    });
-    return () => {
-      live = false;
-    };
-  }, [state.sent, state.emailed]);
+    setText("");
+    setResumed(false);
+    setDone(true);
+  }, [state.sent]);
 
   function choose(e: ChangeEvent<HTMLInputElement>) {
     const chosen = Array.from(e.target.files ?? []);
@@ -175,13 +179,21 @@ export function MessageForm({ tone = "light", sendDraft = false }: { tone?: keyo
   }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
-    setDelivery(null);
+    setDone(false);
     if (!member) {
       e.preventDefault(); // not logged in: keep the message, and ask them to log in first
       try {
-        sessionStorage.setItem(DRAFT, JSON.stringify({ craft, message: text }));
+        sessionStorage.setItem(DRAFT, JSON.stringify({ craft, location, message: text }));
       } catch {}
       setAskLogin(true);
+      return;
+    }
+    try {
+      localStorage.setItem(PLACE, location.trim());
+    } catch {}
+    if (needWork && picked.length === 0 && !attached) {
+      e.preventDefault();
+      setFileError(NEED_WORK);
       return;
     }
     if (picked.length === 0 || attached) return; // the action sends it (with any files already uploaded)
@@ -201,7 +213,7 @@ export function MessageForm({ tone = "light", sendDraft = false }: { tone?: keyo
     }
   }
 
-  const busy = pending || uploading || delivery === "sending";
+  const busy = pending || uploading;
   const field = cn("mt-2 block w-full border-0 border-b bg-transparent px-0 py-2.5 text-[1.05rem] focus:ring-0 focus:outline-none", t.field);
   const next = encodeURIComponent(AFTER_LOGIN);
   const overall = picked.length ? Math.round(picked.reduce((s, p) => s + p.progress, 0) / picked.length) : 0;
@@ -209,17 +221,35 @@ export function MessageForm({ tone = "light", sendDraft = false }: { tone?: keyo
   return (
     <form ref={form} action={action} onSubmit={onSubmit} className="grid gap-x-8 gap-y-7">
       <input type="hidden" name="files" value={JSON.stringify(attached ?? [])} />
-      <label className="block">
-        <span className={cn("tag", t.label)}>About your craft</span>
-        <select name="craft" value={craft} onChange={(e) => setCraft(e.target.value)} className={cn(field, "cursor-pointer")}>
-          <option value="">General</option>
-          {allCrafts.map((c) => (
-            <option key={c} value={c}>
-              {c}
+      <div className="grid gap-x-8 gap-y-7 sm:grid-cols-2">
+        <label className="block">
+          <span className={cn("tag", t.label)}>Your craft</span>
+          <select name="craft" required value={craft} onChange={(e) => setCraft(e.target.value)} className={cn(field, "cursor-pointer")}>
+            <option value="" disabled>
+              Choose your craft
             </option>
-          ))}
-        </select>
-      </label>
+            {allCrafts.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className={cn("tag", t.label)}>Your location</span>
+          <input
+            name="location"
+            required
+            minLength={2}
+            maxLength={120}
+            autoComplete="address-level2"
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            className={field}
+            placeholder="City or town, and state"
+          />
+        </label>
+      </div>
       <label className="block">
         <span className={cn("tag", t.label)}>Message</span>
         <textarea
@@ -232,6 +262,7 @@ export function MessageForm({ tone = "light", sendDraft = false }: { tone?: keyo
           onChange={(e) => {
             setText(e.target.value);
             setAskLogin(false);
+            setDone(false);
           }}
           className={cn(field, "resize-y")}
           placeholder="Tell the team what you would like to know, or about the film you want to make."
@@ -241,7 +272,7 @@ export function MessageForm({ tone = "light", sendDraft = false }: { tone?: keyo
       {/* Files: members can attach their work; anyone else is told they can once logged in */}
       {ready && uploads && (
         <div>
-          <span className={cn("tag", t.label)}>Your work (optional)</span>
+          <span className={cn("tag", t.label)}>Your work</span>
           {member ? (
             <>
               <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -277,7 +308,7 @@ export function MessageForm({ tone = "light", sendDraft = false }: { tone?: keyo
               {fileError && <p className={cn("mt-3 text-[0.95rem]", t.error)}>{fileError}</p>}
             </>
           ) : (
-            <p className={cn("mt-2 text-[0.95rem]", t.note)}>Once you&apos;re logged in, you can attach your script, photos or videos here too.</p>
+            <p className={cn("mt-2 text-[0.95rem]", t.note)}>You&apos;ll attach your script, photos or videos once you&apos;ve logged in.</p>
           )}
         </div>
       )}
@@ -285,7 +316,7 @@ export function MessageForm({ tone = "light", sendDraft = false }: { tone?: keyo
       {askLogin ? (
         <div role="status" className={cn("grid gap-4 border-l-2 pl-5", t.rule, t.note)}>
           <p className="text-[1rem] leading-relaxed">
-            Your message is ready. Log in or register to send it: it goes to the team as soon as you&apos;re in, without typing it again.
+            Your message is ready. Log in or register to attach your work and send it: what you typed will be waiting for you.
           </p>
           <div className="flex flex-wrap gap-3">
             <Link href={`${site.account.login}?next=${next}`} className={buttonClass(t.first)}>
@@ -306,14 +337,11 @@ export function MessageForm({ tone = "light", sendDraft = false }: { tone?: keyo
             {uploading ? `Uploading ${overall}%` : busy ? "Sending" : "Send message"}
             <Arrow className="h-4 w-4" />
           </button>
-          <p aria-live="polite" className={cn("text-[0.95rem]", state.error || delivery === "error" ? t.error : t.note)}>
+          <p aria-live="polite" className={cn("text-[0.95rem]", state.error ? t.error : t.note)}>
             {state.error}
-            {!state.error && delivery === "sent" && "Thank you. Your message has reached the Dil Raju Dreams team."}
-            {!state.error && delivery === "setup" && (
-              <>Saved. One step left on the team&apos;s side: an &ldquo;Activate Form&rdquo; email has gone to the team&apos;s inbox, and once it is clicked, messages are emailed straight away.</>
-            )}
-            {!state.error && delivery === "error" && <>Saved to your profile, but the email to the team didn&apos;t go through this time.</>}
-            {!state.error && !delivery && ready && !member && <span className="opacity-80">You&apos;ll be asked to log in or register before it sends.</span>}
+            {!state.error && done && "Thank you. Your message has reached the Dil Raju Dreams team, and it's kept on your profile."}
+            {!state.error && !done && resumed && "Your message is back. Attach your work above, then press Send."}
+            {!state.error && !done && ready && !member && <span className="opacity-80">You&apos;ll be asked to log in or register before it sends.</span>}
           </p>
         </div>
       )}

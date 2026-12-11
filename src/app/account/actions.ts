@@ -3,11 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { allCrafts, site } from "@/data/site";
 import { currentMember, endSession, hashPassword, noteFailure, startSession, tooManyAttempts, verifyPassword } from "@/lib/server/auth";
 import { NoDatabase, one, run, type UserRow } from "@/lib/server/db";
-import { emailTeam, mailReady } from "@/lib/server/mail";
-import { isMemberUpload } from "@/lib/server/uploads";
+import { reviewAndRecord, sheetReady } from "@/lib/server/sheet";
+import { isMemberUpload, uploadMode } from "@/lib/server/uploads";
 import { UPLOAD, type Attached } from "@/lib/uploads";
 
 /* Register, log in, log out, and write to the team: the site's account actions. */
@@ -96,17 +97,18 @@ export async function logout() {
   redirect("/");
 }
 
-/** What was sent, returned so the page can also email it to the team. */
-export type Sent = { name: string; email: string; phone: string; craft: string; message: string; files: Attached[]; at: number };
-/** `emailed`: the server has already emailed it to the team (Resend); otherwise the browser does (FormSubmit). */
-export type MessageState = { error?: string; sent?: Sent; emailed?: "sent" | "error" };
+/** What was sent, returned so the form knows it went. */
+export type Sent = { name: string; email: string; phone: string; craft: string; location: string; message: string; files: Attached[]; at: number };
+export type MessageState = { error?: string; sent?: Sent };
 
 export async function sendMessage(_: MessageState, form: FormData): Promise<MessageState> {
   const me = await currentMember();
   if (!me) return { error: "Please log in again to send your message." };
   const craft = text(form, "craft");
+  const location = text(form, "location");
   const message = text(form, "message");
-  if (craft && !isCraft(craft)) return { error: "Please choose your craft from the list." };
+  if (!isCraft(craft)) return { error: "Please choose your craft from the list." };
+  if (location.length < 2 || location.length > 120) return { error: "Please enter your location: your city or town, and state." };
   if (message.length < 10) return { error: "Please write a little more (at least 10 characters)." };
   if (message.length > 4000) return { error: "Please keep your message under 4,000 characters." };
 
@@ -121,15 +123,24 @@ export async function sendMessage(_: MessageState, form: FormData): Promise<Mess
     return { error: "Something went wrong with the attached files. Please choose them again." };
   }
   const attached = files as Attached[];
+  // Work is required, wherever the site can keep files (it can't online until Vercel Blob is added)
+  if (attached.length === 0 && uploadMode()) return { error: "Please attach your work: a script, photos, a showreel or music." };
 
-  const saved = await one<{ id: number }>("INSERT INTO messages (user_id, craft, message) VALUES (?, ?, ?) RETURNING id", me.id, craft || null, message);
+  const saved = await one<{ id: number }>("INSERT INTO messages (user_id, craft, location, message) VALUES (?, ?, ?, ?) RETURNING id", me.id, craft, location, message);
   for (const f of attached) {
     await run("INSERT INTO files (user_id, message_id, name, url, size, type) VALUES (?, ?, ?, ?, ?, ?)", me.id, Number(saved!.id), f.name, f.url, f.size, f.type || null);
   }
   revalidatePath("/account");
-  const sent = { name: me.name, email: me.email, phone: me.phone ?? "-", craft: craft || me.craft || "-", message, files: attached, at: Date.now() };
-  if (!mailReady()) return { sent };
-  const h = await headers();
-  const origin = h.get("origin") ?? `https://${h.get("host") ?? "dilrajudreams.vercel.app"}`;
-  return { sent, emailed: await emailTeam(sent, origin) };
+  const sent = { name: me.name, email: me.email, phone: me.phone ?? "-", craft, location, message, files: attached, at: Date.now() };
+  // Then, once the member has their answer: reviewed by Claude, recorded in the team's Google
+  // Sheet, and emailed to the team if it scores well enough (src/lib/server/sheet.ts)
+  if (sheetReady()) {
+    const h = await headers();
+    const origin = h.get("origin") ?? `https://${h.get("host") ?? "dilrajudreams.com"}`;
+    const id = Number(saved!.id);
+    after(() => reviewAndRecord({ ...sent, id }, origin));
+  } else {
+    console.warn("Message saved, but not sent to the Google Sheet: SHEET_WEBHOOK_URL and SHEET_WEBHOOK_SECRET need to be set (.env.local, or Vercel's Environment Variables).");
+  }
+  return { sent };
 }

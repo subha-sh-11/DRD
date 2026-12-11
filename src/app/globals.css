@@ -36,6 +36,11 @@
   :root {
     color-scheme: light;
   }
+  /* the password fields have their own show/hide button; hide Edge's built-in one so there aren't two */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
+  }
   /* Everything is sized in rem, so the whole site grows with the window on large screens:
      16px at 1440px wide, about 19.5px at 2560px (a 4K screen at 150%), never below 15px. */
   @media (min-width: 1024px) {

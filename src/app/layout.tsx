@@ -34,6 +34,10 @@ export const metadata: Metadata = {
   },
 };
 
+/* Up to a minute for server work on every page: after a message is sent (from the footer, the
+   poster or the profile), Claude reviews it and it goes to the team's sheet (src/lib/server/sheet.ts). */
+export const maxDuration = 60;
+
 export const viewport: Viewport = {
   themeColor: "#fdfcfa",
 };

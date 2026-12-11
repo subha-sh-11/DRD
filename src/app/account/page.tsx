@@ -30,7 +30,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   if (!me) redirect("/login?next=/account");
   const { welcome, send } = await searchParams;
   const [messages, files] = await Promise.all([
-    all<MessageRow>("SELECT id, craft, message, created_at FROM messages WHERE user_id = ? ORDER BY id DESC LIMIT 50", me.id),
+    all<MessageRow>("SELECT id, craft, location, message, created_at FROM messages WHERE user_id = ? ORDER BY id DESC LIMIT 50", me.id),
     all<FileRow>("SELECT id, message_id, name, url, size, type, created_at FROM files WHERE user_id = ? ORDER BY id DESC LIMIT 200", me.id),
   ]);
   const filesOf = (messageId: number) => files.filter((f) => Number(f.message_id) === Number(messageId));
@@ -47,7 +47,8 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   return (
     <section className="bg-page pt-[calc(72px+9svh)] pb-[12svh]" aria-labelledby="account-title">
       <div className="container-page">
-        <div className="grid gap-12 border-t border-ink pt-8 lg:grid-cols-[1fr_1.35fr] lg:gap-20">
+        {/* grid-cols-1 (minmax(0, 1fr)) keeps the column to the screen's width on a phone, however long an email or link is */}
+        <div className="grid grid-cols-1 gap-12 border-t border-ink pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:gap-20">
           <div>
             <p className="tag text-muted">Your profile</p>
             <h1 id="account-title" className="display mt-4 text-[clamp(3rem,7vw,7.4rem)]">
@@ -61,8 +62,8 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             <dl className="mt-10 max-w-md">
               {details.map((d) => (
                 <div key={d.term} className="flex justify-between gap-6 border-b border-line py-3.5">
-                  <dt className="tag text-muted">{d.term}</dt>
-                  <dd className="text-right text-ink">{d.value}</dd>
+                  <dt className="tag shrink-0 text-muted">{d.term}</dt>
+                  <dd className="min-w-0 text-right text-ink [overflow-wrap:anywhere]">{d.value}</dd>
                 </div>
               ))}
             </dl>
@@ -76,7 +77,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <div id="write" className="scroll-mt-28 lg:pt-4">
             <h2 className="h3">Write to the team</h2>
             <p className="mt-3 max-w-lg text-[0.98rem] leading-relaxed text-body">
-              It goes to the Dil Raju Dreams team with your name and email, so they can reply. Attach your script, photos or a short film if you like.
+              It goes to the Dil Raju Dreams team with your name and email, so they can reply. Tell them your craft and where you are, and attach your work: a script, photos, a showreel or music.
             </p>
             <div className="mt-8">
               {/* ?send=1: back from logging in to send a message typed before; it goes by itself */}
@@ -94,9 +95,10 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
                     <li key={m.id} className="border-t border-line py-5">
                       <p className="tag text-muted">
                         {day(m.created_at)} · {m.craft ?? "General"}
+                        {m.location && ` · ${m.location}`}
                         {attached.length > 0 && ` · ${attached.length} ${attached.length === 1 ? "file" : "files"}`}
                       </p>
-                      <p className="mt-2 leading-relaxed whitespace-pre-line text-ink">{m.message}</p>
+                      <p className="mt-2 leading-relaxed whitespace-pre-line text-ink [overflow-wrap:anywhere]">{m.message}</p>
                       {attached.length > 0 && (
                         <div className="mt-3 border-l-2 border-line pl-4">
                           {attached.map((f) => (

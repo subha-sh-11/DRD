@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState, type InputHTMLAttributes } from "react";
 import { login, register, type FormState } from "@/app/account/actions";
 import { CRAFT_SELECT, fieldCls, labelCls, submitCls } from "@/components/account/fields";
 import { Arrow } from "@/components/ui/Buttons";
@@ -13,6 +13,29 @@ function Problem({ state }: { state: FormState }) {
     <p aria-live="polite" className="text-[0.95rem] text-brand-dark sm:col-span-2">
       {state.error}
     </p>
+  );
+}
+
+/** A password field with an eye button to show what was typed, or hide it again. */
+function PasswordInput(props: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "className">) {
+  const [shown, setShown] = useState(false);
+  return (
+    <span className="relative flow-root">
+      <input {...props} type={shown ? "text" : "password"} className={cn(fieldCls, "pr-11")} />
+      <button
+        type="button"
+        onClick={() => setShown((s) => !s)}
+        aria-label={shown ? "Hide password" : "Show password"}
+        aria-pressed={shown}
+        className="absolute right-0 bottom-0 flex h-[calc(100%-0.5rem)] w-10 items-center justify-end text-muted transition-colors hover:text-ink"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+          <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+          <circle cx="12" cy="12" r="3" />
+          {shown && <path d="M4 4l16 16" />}
+        </svg>
+      </button>
+    </span>
   );
 }
 
@@ -28,7 +51,7 @@ export function LoginForm({ next }: { next?: string }) {
       </label>
       <label className="block">
         <span className={labelCls}>Password</span>
-        <input name="password" type="password" required autoComplete="current-password" className={fieldCls} placeholder="Your password" />
+        <PasswordInput name="password" required autoComplete="current-password" placeholder="Your password" />
       </label>
       <Problem state={state} />
       <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
@@ -79,11 +102,11 @@ export function RegisterForm({ craft, next }: { craft?: string; next?: string })
       </label>
       <label className="block">
         <span className={labelCls}>Password</span>
-        <input name="password" type="password" required minLength={8} autoComplete="new-password" className={fieldCls} placeholder="At least 8 characters" />
+        <PasswordInput name="password" required minLength={8} autoComplete="new-password" placeholder="At least 8 characters" />
       </label>
       <label className="block">
         <span className={labelCls}>Password again</span>
-        <input name="confirm" type="password" required minLength={8} autoComplete="new-password" className={fieldCls} placeholder="The same again" />
+        <PasswordInput name="confirm" required minLength={8} autoComplete="new-password" placeholder="The same again" />
       </label>
       <label className="flex items-start gap-3 text-[0.97rem] leading-relaxed sm:col-span-2">
         <input name="agree" type="checkbox" required className="mt-1.5 h-4 w-4 shrink-0 accent-[var(--color-brand)]" />
